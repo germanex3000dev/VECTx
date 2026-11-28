@@ -400,12 +400,13 @@ Loosest to tightest: `||`, `&&`, `== !=`, `< <= > >=`, `+ -`, `* /`, `is`.
 ### Functions
 
 ```
-def func <name>( <type>: <arg>, ... ) -> <type>: <ret_glob> { <body> }
+def func <name>( <type>: <arg>, ... ) [-> <type>: <ret_glob>] { <body> }
 ```
 
-The signature's `-> <type>: <ret_glob>` declares the **return variable**. It is a
-real variable in the function's scope, and it is what the call yields — which is
-what makes it worth declaring instead of only a return type:
+The signature's `-> <type>: <ret_glob>` declares the **return variable**. It is optional —
+you can write `def func name() { }` without it. When it is present, it is a real variable
+in the function's scope, and it is what the call yields — which is what makes it worth
+declaring instead of only a return type:
 
 ```vectx
 def func describe(int: n) -> string: verdict {
@@ -418,6 +419,20 @@ def func describe(int: n) -> string: verdict {
 
 conout(describe(4 + 5));   // big
 ```
+
+A function without a return variable can still `return <expr>;` directly:
+
+```vectx
+def func double(int: n) {
+    return n * 2;
+}
+
+conout(double(21));   // 42
+```
+
+When there is no return variable, `return;` or falling off the end yields a value
+with no data (`null`). A `return <expr>;` has no declared type to match, so any
+value is fine.
 
 Note there is no `return` there. Assigning to the declared variable is enough;
 it starts out as its type's zero (`0`, `0.0`, `""`, `false`, or a value with no
@@ -432,8 +447,9 @@ def func add(int: a, int: b) -> int: result {
 }
 ```
 
-`return <expr>;` yields `<expr>`, which must match the declared return type.
-A bare `return;` yields the return variable. `return` leaves the whole function
+`return <expr>;` yields `<expr>`, which must match the declared return type when
+one is given. A bare `return;` yields the return variable, so it requires a
+declared return variable. `return` leaves the whole function
 straight away, skipping whatever is left of the body however deeply it is
 nested, which is what makes early exit work:
 
@@ -484,8 +500,8 @@ in which case it keeps whatever runtime type the body gave it.
 Functions are hoisted: a call may name a function declared further down the
 file, and functions may call each other in either order.
 
-A call gets its own scope, holding the parameters and the return variable. Both
-are gone when it returns, so neither leaks:
+A call gets its own scope, holding the parameters and — when one is declared —
+the return variable. Both are gone when it returns, so neither leaks:
 
 ```vectx
 def func f(int: a) -> int: out {
