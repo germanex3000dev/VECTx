@@ -294,33 +294,32 @@ std::unique_ptr<FunctionStmt> Parser::functionDeclaration() {
 
     advance();
 
-    if (current().type != TokenType::Arrow) {
-        throw std::runtime_error(
-            "Expected '->' and a return variable after the parameters"
-        );
+    std::optional<VariableType> returnType;
+    std::optional<std::string> returnName;
+
+    if (current().type == TokenType::Arrow) {
+        advance();
+
+        returnType = typeName();
+
+        advance(); // Consume the return type
+
+        if (current().type != TokenType::Colon) {
+            throw std::runtime_error(
+                "Expected ':' after the return type"
+            );
+        }
+
+        advance();
+
+        if (current().type != TokenType::Identifier) {
+            throw std::runtime_error(
+                "Expected a return variable name"
+            );
+        }
+
+        returnName = advance().value;
     }
-
-    advance();
-
-    VariableType returnType = typeName();
-
-    advance(); // Consume the return type
-
-    if (current().type != TokenType::Colon) {
-        throw std::runtime_error(
-            "Expected ':' after the return type"
-        );
-    }
-
-    advance();
-
-    if (current().type != TokenType::Identifier) {
-        throw std::runtime_error(
-            "Expected a return variable name"
-        );
-    }
-
-    std::string returnName = advance().value;
 
     if (current().type != TokenType::LeftBrace) {
         throw std::runtime_error(
@@ -333,7 +332,7 @@ std::unique_ptr<FunctionStmt> Parser::functionDeclaration() {
     return std::make_unique<FunctionStmt>(
         std::move(name),
         std::move(parameters),
-        returnType,
+        std::move(returnType),
         std::move(returnName),
         std::move(body)
     );

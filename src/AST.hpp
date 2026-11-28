@@ -51,31 +51,33 @@ struct Parameter {
     std::string name;
 };
 
-// def func name(<type>: <arg>, ...) -> <type>: <ret_glob> { ... }
+// def func name(<type>: <arg>, ...) [-> <type>: <ret_glob>] { ... }
 //
-// The signature's `-> <type>: <ret_glob>` declares the return variable. It
-// lives in the function's own scope and is what a bare `return` yields, so
+// The optional `-> <type>: <ret_glob>` declares the return variable. It lives
+// in the function's own scope and is what a bare `return` yields, so
 // `return ret_glob;` is redundant. `return <expr>;` yields <expr> instead, and
-// that value must match the declared return type.
+// that value must match the declared return type when one is given. A function
+// without a return variable can still `return <expr>;` to yield a value, and
+// falls back to a value with no data on `return;` or when it falls off the end.
 class FunctionStmt : public Stmt {
 public:
   FunctionStmt(
       std::string name,
       std::vector<Parameter> parameters,
-      VariableType returnType,
-      std::string returnName,
+      std::optional<VariableType> returnType,
+      std::optional<std::string> returnName,
       std::unique_ptr<BlockStmt> body
   )
     : name(std::move(name)),
       parameters(std::move(parameters)),
-      returnType(returnType),
+      returnType(std::move(returnType)),
       returnName(std::move(returnName)),
       body(std::move(body)) {}
 
   std::string name;
   std::vector<Parameter> parameters;
-  VariableType returnType;
-  std::string returnName;
+  std::optional<VariableType> returnType;
+  std::optional<std::string> returnName;
   std::unique_ptr<BlockStmt> body;
 };
 

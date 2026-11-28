@@ -790,10 +790,10 @@ void testFunctions() {
         "Function already declared: f"
     );
 
-    expectError(
-        "a missing -> is a syntax error",
-        "def func f(int: a) { }",
-        "Expected '->'"
+    expectOutput(
+        "a function without a return variable can return a value",
+        "def func double(int: a) { return a * 2; } conout(double(21));",
+        "42\n"
     );
 
     expectError(

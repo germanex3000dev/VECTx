@@ -323,12 +323,14 @@ Value Interpreter::callFunction(
 
     // The declared return variable starts at its type's zero, so a function
     // that returns early or never at all still yields something of the right
-    // type.
-    environment.define(
-        function->returnName,
-        defaultValue(function->returnType),
-        function->returnType
-    );
+    // type. Functions without a return variable have nothing to initialize.
+    if (function->returnType.has_value()) {
+        environment.define(
+            *function->returnName,
+            defaultValue(*function->returnType),
+            *function->returnType
+        );
+    }
 
     bool returned = false;
     Value value;
@@ -340,20 +342,24 @@ Value Interpreter::callFunction(
         returned = signal.hasValue;
     }
 
-    // 'return;' and falling off the end both yield the return variable, so it
-    // is read after the body rather than before the scope is popped.
     if (returned) {
-
-        if (!isOfType(value, function->returnType)) {
+        if (function->returnType.has_value() &&
+            !isOfType(value, *function->returnType)) {
             throw std::runtime_error(
                 "Return type mismatch in " + function->name
             );
         }
-
         return value;
     }
 
-    return environment.get(function->returnName);
+    // 'return;' and falling off the end both yield the return variable, so it
+    // is read after the body rather than before the scope is popped. A
+    // function without a return variable yields a value with no data.
+    if (function->returnType.has_value()) {
+        return environment.get(*function->returnName);
+    }
+
+    return Value();
 }
 
 void Interpreter::execute(const Stmt* statement) {
