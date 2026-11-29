@@ -8,6 +8,7 @@ A small statically typed scripting language with dynamic support, written in C++
 
 VECTx has external file support now!!! You can create a `.vex` file and run it!
 > This part was heavily vibecoded. I'm kind of completely done with this project, I'm going to take a break from it for a while
+> Well, this brake was really long...... Anyways, I'm just going to make simple changes here and there, so don't expect big stuff
 
 ## Quick notice
 VECTx finally entered a pre-alpha stage. Yay! You can build tiny and basic scripts in it now.
@@ -128,10 +129,11 @@ printf '21\nhello\n' | ./build/bin/vectx script.vex
 Example script (`hello.vex`):
 
 ```vectx
-conout("What is your name?");
+conout("What is your name?\n");
 var string: name = conin();
 conout("Hello, ");
 conout(name);
+conout("\n");
 ```
 
 Run it:
@@ -139,8 +141,7 @@ Run it:
 ```sh
 printf 'World\n' | ./build/bin/vectx hello.vex
 # What is your name?
-# Hello, 
-# World
+# Hello, World
 ```
 
 ## Tests
@@ -545,15 +546,37 @@ conout(total);   // 5
 
 ### Builtins
 
-`conout(value)` prints a single value followed by a newline. It requires exactly
-one argument.
+`conout(value)` prints a single value **without a trailing newline**. It requires
+exactly one argument. To add a newline, include `\n` in a string:
+
+```vectx
+conout("Hello\n");   // prints "Hello" and a newline
+conout("world");     // prints "world" with no newline
+```
+
+### String escapes
+
+Strings support a few escape sequences, written with a backslash:
+
+| Escape | Result        |
+| ------ | ------------- |
+| `\n`   | newline       |
+| `\t`   | tab           |
+| `\"`   | double quote  |
+| `\\`   | backslash     |
+
+Any other `\x` is treated as the literal character `x`. For example,
+`conout("a\\b");` prints `a\b`, while `conout("a\nb");` prints `a` then a
+newline then `b`.
+
+### conin
 
 `conin()` reads one line from standard input and returns it as a **string**. It
 takes no arguments. The trailing newline is not part of the value, so a line
 typed at a prompt comes back without it:
 
 ```vectx
-conout("What is your name?");
+conout("What is your name?\n");
 var string: name = conin();
 conout("Hello, " + name);   // an error: + only works on numbers
 ```
@@ -564,6 +587,7 @@ is the way to do it:
 ```vectx
 conout("Hello, ");
 conout(name);
+conout("\n");
 ```
 
 Bare `conin()` always yields a `string`, whatever was typed. `5` comes back as
@@ -629,18 +653,38 @@ conout(double_it(conin(type: int)));   // type "21" gives 42
 
 These cannot be used as identifiers.
 
+### Comments
+
+`//` starts a line comment, which runs to the end of the line:
+
+```vectx
+// This whole line is a comment
+var int: x = 5; // this part is also a comment
+```
+
+`/* ... */` starts a block comment, which runs until the matching `*/`. Block
+comments can span multiple lines:
+
+```vectx
+/* This comment
+   spans several lines */
+var int: x = 5;
+```
+
+Comments are ignored by the lexer and produce no tokens, so they do not affect
+the program in any way. An unterminated block comment (one that never reaches
+its `*/`) is a parse error.
+
 ## Not implemented yet
 
 Known gaps, so you do not have to go looking for them:
 
-- **No comments.** Neither `//` nor `/* */`.
 - **No unary minus.** Write `0 - 5`; `-5` is a parse error.
 - **No logical negation.** `!` and `not` do not exist; write
   `x == false`.
 - **No compound assignment.** `+=` and friends do not exist; write `x = x + 1`.
 - **No loops.** `while` and `for` do not exist, so recursion is the only way to
   repeat.
-- **No string escapes.** `"\n"` prints a literal backslash-n.
 - **No string concatenation.** `+` only works on numbers, so a name read with
   `conin()` cannot be greeted with `conout("Hello, " + name)`.
 - **No `null` literal.** `null` parses as an undefined variable name.
@@ -692,7 +736,6 @@ MIT — see [LICENSE](LICENSE).
 ## Roadmap
 
 - Loops
-- Comments
 - Unary minus
 - Logical negation, `!`
 - Compound assignment, `+=` and friends
