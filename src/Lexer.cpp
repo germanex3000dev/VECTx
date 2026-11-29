@@ -64,6 +64,32 @@ Token Lexer::string() {
     std::string value;
 
     while (current() != '"' && current() != '\0') {
+
+        if (current() == '\\') {
+            advance(); // Skip backslash
+
+            switch (current()) {
+                case 'n':
+                    value += '\n';
+                    break;
+                case 't':
+                    value += '\t';
+                    break;
+                case '"':
+                    value += '"';
+                    break;
+                case '\\':
+                    value += '\\';
+                    break;
+                default:
+                    value += current();
+                    break;
+            }
+
+            advance();
+            continue;
+        }
+
         value += current();
         advance();
     }
@@ -213,6 +239,37 @@ std::vector<Token> Lexer::tokenize() {
 
         if (std::isspace(c)) {
             advance();
+            continue;
+        }
+
+        // Line comments: // to end of line
+        if (c == '/' && position + 1 < source.length() && source[position + 1] == '/') {
+            while (current() != '\n' && current() != '\0') {
+                advance();
+            }
+            continue;
+        }
+
+        // Block comments: /* ... */
+        if (c == '/' && position + 1 < source.length() && source[position + 1] == '*') {
+            advance(); // skip /
+            advance(); // skip *
+
+            bool closed = false;
+            while (current() != '\0') {
+                if (current() == '*' && position + 1 < source.length() && source[position + 1] == '/') {
+                    advance(); // skip *
+                    advance(); // skip /
+                    closed = true;
+                    break;
+                }
+                advance();
+            }
+
+            if (!closed) {
+                throw std::runtime_error("Unterminated block comment");
+            }
+
             continue;
         }
 

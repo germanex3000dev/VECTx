@@ -142,19 +142,19 @@ void testIfStatements() {
     expectOutput(
         "if takes the then branch",
         "var int: x = 3; if (x == 3) { conout(\"three\"); }",
-        "three\n"
+        "three"
     );
 
     expectOutput(
         "if skips a false branch",
         "var int: x = 3; if (x == 4) { conout(\"no\"); } conout(\"after\");",
-        "after\n"
+        "after"
     );
 
     expectOutput(
         "else runs when the condition is false",
         "var int: x = 4; if (x == 3) { conout(\"a\"); } else { conout(\"b\"); }",
-        "b\n"
+        "b"
     );
 
     expectOutput(
@@ -163,7 +163,7 @@ void testIfStatements() {
         " if (x == 3) { conout(\"a\"); }"
         " else if (x == 7) { conout(\"b\"); }"
         " else { conout(\"c\"); }",
-        "b\n"
+        "b"
     );
 
     expectOutput(
@@ -172,13 +172,13 @@ void testIfStatements() {
         " if (x == 3) { conout(\"a\"); }"
         " else if (x == 7) { conout(\"b\"); }"
         " else { conout(\"c\"); }",
-        "c\n"
+        "c"
     );
 
     expectOutput(
         "a body may be a single statement",
         "if (true) conout(1); conout(2);",
-        "1\n2\n"
+        "12"
     );
 
     expectOutput(
@@ -186,13 +186,13 @@ void testIfStatements() {
         "var int: x = 5;"
         " if (x > 0) { if (x > 3) { conout(\"big\"); } else { conout(\"small\"); } }"
         " else { conout(\"neg\"); }",
-        "big\n"
+        "big"
     );
 
     expectOutput(
         "a false branch does not run its body",
         "if (false) { conout(1 / 0); } conout(\"survived\");",
-        "survived\n"
+        "survived"
     );
 }
 
@@ -202,31 +202,31 @@ void testTypeChecksInConditions() {
     expectOutput(
         "is(type: int) is true for an int",
         "var any: v = 5; if (v is(type: int)) { conout(\"int\"); } else { conout(\"no\"); }",
-        "int\n"
+        "int"
     );
 
     expectOutput(
         "is(type: string) is false for an int",
         "var any: v = 5; if (v is(type: string)) { conout(\"s\"); } else { conout(\"no\"); }",
-        "no\n"
+        "no"
     );
 
     expectOutput(
         "is(type: any) accepts a value",
         "var any: v = 5; if (v is(type: any)) { conout(\"any\"); }",
-        "any\n"
+        "any"
     );
 
     expectOutput(
         "is(type: any) rejects a value with no data",
         "var any: v = conout(1); if (v is(type: any)) { conout(\"any\"); } else { conout(\"none\"); }",
-        "1\nnone\n"
+        "1none"
     );
 
     expectOutput(
         "a type check combines with ==",
         "var any: v = 5; if (v is(type: string) == false) { conout(\"ok\"); }",
-        "ok\n"
+        "ok"
     );
 }
 
@@ -253,7 +253,7 @@ void testConditionsMustBeBoolean() {
     expectOutput(
         "a comparison is a valid condition",
         "if (1 < 2) { conout(\"ok\"); }",
-        "ok\n"
+        "ok"
     );
 }
 
@@ -269,20 +269,20 @@ void testScoping() {
     expectOutput(
         "an outer variable is visible inside a block",
         "var int: g = 1; if (true) { conout(g); }",
-        "1\n"
+        "1"
     );
 
     expectOutput(
         "an inner declaration shadows the outer one",
         "var int: x = 1; if (true) { var int: x = 99; conout(x); } conout(x);",
-        "99\n1\n"
+        "991"
     );
 
     expectOutput(
         "sibling blocks do not share variables",
         "if (true) { var int: a = 1; conout(a); }"
         " if (true) { var int: a = 2; conout(a); }",
-        "1\n2\n"
+        "12"
     );
 
     expectOutput(
@@ -293,20 +293,20 @@ void testScoping() {
         "   conout(v);"
         " }"
         " conout(v);",
-        "2\n1\n0\n"
+        "210"
     );
 
     expectOutput(
         "a skipped branch does not declare anything",
         "if (false) { var int: never = 1; } conout(\"done\");",
-        "done\n"
+        "done"
     );
 
     expectOutput(
         "a block may declare and use a local",
         "var int: n = 3;"
         " if (n == 3) { var int: doubled = n * 2; conout(doubled); }",
-        "6\n"
+        "6"
     );
 }
 
@@ -317,6 +317,52 @@ void testSyntaxErrors() {
     expectError("missing ) after condition", "if (x == 3 { }", "Expected ')' after an if condition");
     expectError("unclosed block", "if (true) { conout(1);", "Expected '}' to close a block");
     expectError("empty condition", "if () { }", "Expected expression");
+}
+
+void testComments() {
+    std::cout << "comments\n";
+
+    expectOutput(
+        "a line comment is ignored",
+        "// a comment\nvar int: x = 3; conout(x);",
+        "3"
+    );
+
+    expectOutput(
+        "an inline line comment is ignored",
+        "var int: x = 3; // trailing comment\nconout(x);",
+        "3"
+    );
+
+    expectOutput(
+        "a single-line block comment is ignored",
+        "var int: x = /* comment */ 3; conout(x);",
+        "3"
+    );
+
+    expectOutput(
+        "a multi-line block comment is ignored",
+        "/* a\nmulti\nline\ncomment */\nvar int: x = 7; conout(x);",
+        "7"
+    );
+
+    expectOutput(
+        "division is not mistaken for a comment",
+        "var float: x = 10 / 2; conout(x);",
+        "5"
+    );
+
+    expectOutput(
+        "string newline escape",
+        "conout(\"hello\\n\");",
+        "hello\n"
+    );
+
+    expectError(
+        "an unterminated block comment is an error",
+        "var int: x = 5; /* never closed",
+        "Unterminated block comment"
+    );
 }
 
 // An error thrown inside nested blocks must not leave scopes on the stack, or
@@ -336,7 +382,7 @@ void testScopeReleasedAfterError() {
     try {
         std::string output = run(interpreter, "var int: after = 5; conout(after);");
 
-        if (output == "5\n") {
+        if (output == "5") {
             pass(label);
         } else {
             fail(label, show(output));
@@ -409,13 +455,13 @@ void testIntegerArithmetic() {
     expectOutput(
         "int op int stays an int",
         "var int: a = 5 + 3; conout(a); conout(a is(type: int));",
-        "8\ntrue\n"
+        "8true"
     );
 
     expectOutput(
         "division widens to float",
         "var any: a = 7 / 2; conout(a); conout(a is(type: float));",
-        "3.5\ntrue\n"
+        "3.5true"
     );
 
     expectError(
@@ -481,28 +527,28 @@ void testConin() {
         "conin() reads a line as a string",
         "conout(conin());",
         "hello\n",
-        "hello\n"
+        "hello"
     );
 
     expectInputOutput(
         "a line without a trailing newline is read",
         "var string: line = conin(); conout(line);",
         "no newline",
-        "no newline\n"
+        "no newline"
     );
 
     expectInputOutput(
         "conin() reads one line per call",
         "conout(conin()); conout(conin());",
         "first\nsecond\n",
-        "first\nsecond\n"
+        "firstsecond"
     );
 
     expectInputOutput(
         "the result is always a string",
         "var any: v = conin(); conout(v is(type: string)); conout(v is(type: int));",
         "42\n",
-        "true\nfalse\n"
+        "truefalse"
     );
 
     expectInputOutput(
@@ -510,21 +556,21 @@ void testConin() {
         "var string: text = conin();"
         " if (text is(type: string) && text != \"\") { conout(\"got something\"); }",
         "something\n",
-        "got something\n"
+        "got something"
     );
 
     expectInputOutput(
         "conin() works as a function argument",
         "def func echo(string: a) -> string: out { out = a; } conout(echo(conin()));",
         "through a function\n",
-        "through a function\n"
+        "through a function"
     );
 
     expectInputOutput(
         "an empty line is an empty string, not a failure",
         "var string: line = conin(); conout(line); conout(\"|\");",
         "\n",
-        "\n|\n"
+        "|"
     );
 
     expectInputError(
@@ -556,28 +602,28 @@ void testConinTyped() {
         "conin(type: int) reads an int",
         "var int: num = conin(type: int); conout(num); conout(num is(type: int));",
         "42\n",
-        "42\ntrue\n"
+        "42true"
     );
 
     expectInputOutput(
         "a typed int does arithmetic without a check",
         "var int: a = conin(type: int); var int: b = conin(type: int); conout(a + b);",
         "20\n22\n",
-        "42\n"
+        "42"
     );
 
     expectInputOutput(
         "conin(type: float) reads a float",
         "var float: f = conin(type: float); conout(f); conout(f is(type: float));",
         "3.5\n",
-        "3.5\ntrue\n"
+        "3.5true"
     );
 
     expectInputOutput(
         "a typed float may be a whole number",
         "var float: f = conin(type: float); conout(f is(type: float));",
         "4\n",
-        "true\n"
+        "true"
     );
 
     expectInputError(
@@ -591,35 +637,35 @@ void testConinTyped() {
         "conin(type: bool) reads true and false",
         "var bool: a = conin(type: bool); var bool: b = conin(type: bool); conout(a); conout(b);",
         "true\nfalse\n",
-        "true\nfalse\n"
+        "truefalse"
     );
 
     expectInputOutput(
         "conin(type: string) reads a string",
         "var string: s = conin(type: string); conout(s);",
         "text\n",
-        "text\n"
+        "text"
     );
 
     expectInputOutput(
         "conin(type: any) reads a string with no conversion",
         "var any: v = conin(type: any); conout(v is(type: string));",
         "5\n",
-        "true\n"
+        "true"
     );
 
     expectInputOutput(
         "surrounding spaces are tolerated by a typed read",
         "var int: n = conin(type: int); conout(n);",
         "  7  \n",
-        "7\n"
+        "7"
     );
 
     expectInputOutput(
         "a blank line is skipped by a typed read",
         "var int: n = conin(type: int); conout(n);",
         "\n\n9\n",
-        "9\n"
+        "9"
     );
 
     expectInputOutput(
@@ -627,7 +673,7 @@ void testConinTyped() {
         "def func double_it(int: a) -> int: out { out = a * 2; }"
         " conout(double_it(conin(type: int)));",
         "21\n",
-        "42\n"
+        "42"
     );
 
     expectInputOutput(
@@ -635,7 +681,7 @@ void testConinTyped() {
         "var int: age = conin(type: int);"
         " if (age >= 18) { conout(\"adult\"); } else { conout(\"minor\"); }",
         "21\n",
-        "adult\n"
+        "adult"
     );
 
     expectInputError(
@@ -695,7 +741,7 @@ void testFunctions() {
         "a function returns its declared return variable",
         "def func add(int: a, int: b) -> int: result { result = a + b; }"
         " conout(add(2, 3));",
-        "5\n"
+        "5"
     );
 
     expectOutput(
@@ -703,40 +749,40 @@ void testFunctions() {
         "def func describe(int: n) -> string: verdict {"
         " if (n > 7) { verdict = \"big\"; } else { verdict = \"small\"; } }"
         " conout(describe(4 + 5));",
-        "big\n"
+        "big"
     );
 
     expectOutput(
         "return with a value yields that value",
         "def func pick(int: a, int: b) -> int: out { return a * 10 + b; }"
         " conout(pick(1, 2));",
-        "12\n"
+        "12"
     );
 
     expectOutput(
         "a bare return yields the return variable",
         "def func bump(int: a) -> int: out { out = a + 1; return; }"
         " conout(bump(1));",
-        "2\n"
+        "2"
     );
 
     expectOutput(
         "falling off the end yields the return variable",
         "def func half(int: a) -> any: out { out = a / 2; }"
         " conout(half(7));",
-        "3.5\n"
+        "3.5"
     );
 
     expectOutput(
         "an untouched return variable starts at its type's zero",
         "def func nothing() -> int: out { } conout(nothing());",
-        "0\n"
+        "0"
     );
 
     expectOutput(
         "a function may be declared after its use",
         "conout(twice(4)); def func twice(int: a) -> int: out { out = a * 2; }",
-        "8\n"
+        "8"
     );
 
     expectOutput(
@@ -744,20 +790,20 @@ void testFunctions() {
         "def func inner(int: a) -> int: out { out = a + 1; }"
         " def func outer(int: a) -> int: out { out = inner(a) * 2; }"
         " conout(outer(3));",
-        "8\n"
+        "8"
     );
 
     expectOutput(
         "a function with no parameters takes none",
         "def func five() -> int: out { out = 5; } conout(five());",
-        "5\n"
+        "5"
     );
 
     expectOutput(
         "an any argument fits an any parameter",
         "def func show(any: v) -> bool: out { out = v is(type: string); }"
         " conout(show(\"text\"));",
-        "true\n"
+        "true"
     );
 
     expectError(
@@ -793,7 +839,7 @@ void testFunctions() {
     expectOutput(
         "a function without a return variable can return a value",
         "def func double(int: a) { return a * 2; } conout(double(21));",
-        "42\n"
+        "42"
     );
 
     expectError(
@@ -827,7 +873,7 @@ void testFunctionScope() {
     expectOutput(
         "a function reads a global variable",
         "var int: g = 7; def func f() -> int: out { out = g; } conout(f());",
-        "7\n"
+        "7"
     );
 
     expectOutput(
@@ -836,7 +882,7 @@ void testFunctionScope() {
         " def func f(int: a) -> int: out { out = a + 1; }"
         " f(f(1));"
         " conout(x);",
-        "1\n"
+        "1"
     );
 }
 
@@ -846,51 +892,51 @@ void testLogicalOperators() {
     expectOutput(
         "&& is true when both sides hold",
         "if (true && true) { conout(\"yes\"); } else { conout(\"no\"); }",
-        "yes\n"
+        "yes"
     );
 
     expectOutput(
         "&& is false when one side fails",
         "if (true && false) { conout(\"yes\"); } else { conout(\"no\"); }",
-        "no\n"
+        "no"
     );
 
     expectOutput(
         "|| is true when one side holds",
         "if (false || true) { conout(\"yes\"); } else { conout(\"no\"); }",
-        "yes\n"
+        "yes"
     );
 
     expectOutput(
         "a comparison combines with &&",
         "var int: n = 5;"
         " if (n > 1 && n < 10) { conout(\"in range\"); } else { conout(\"out\"); }",
-        "in range\n"
+        "in range"
     );
 
     expectOutput(
         "a type check combines with ||",
         "var any: v = 5;"
         " if (v is(type: string) || v is(type: int)) { conout(\"ok\"); } else { conout(\"no\"); }",
-        "ok\n"
+        "ok"
     );
 
     expectOutput(
         "&& binds tighter than ||",
         "if (false && false || true) { conout(\"ok\"); } else { conout(\"no\"); }",
-        "ok\n"
+        "ok"
     );
 
     expectOutput(
         "&& short-circuits a false left side",
         "if (false && (1 / 0 == 0)) { conout(\"no\"); } conout(\"survived\");",
-        "survived\n"
+        "survived"
     );
 
     expectOutput(
         "|| short-circuits a true left side",
         "if (true || (1 / 0 == 0)) { conout(\"ok\"); } conout(\"survived\");",
-        "ok\nsurvived\n"
+        "oksurvived"
     );
 
     expectError(
@@ -918,25 +964,25 @@ void testReassignment() {
     expectOutput(
         "a variable can be reassigned",
         "var int: x = 5; x = 7; conout(x);",
-        "7\n"
+        "7"
     );
 
     expectOutput(
         "reassignment is visible in a block",
         "var int: x = 1; if (true) { x = 99; } conout(x);",
-        "99\n"
+        "99"
     );
 
     expectOutput(
         "an inner declaration shadows, so the outer value is untouched",
         "var int: x = 1; if (true) { var int: x = 2; x = 3; conout(x); } conout(x);",
-        "3\n1\n"
+        "31"
     );
 
     expectOutput(
         "a reassignment can feed a comparison",
         "var int: n = 1; n = n + 4; if (n == 5) { conout(\"five\"); }",
-        "five\n"
+        "five"
     );
 
     expectError(
@@ -960,7 +1006,7 @@ void testReassignment() {
     expectOutput(
         "== is still a comparison, not an assignment",
         "var int: x = 2; if (x == 2) { conout(\"two\"); }",
-        "two\n"
+        "two"
     );
 }
 
@@ -970,7 +1016,7 @@ void testAnyReassignment() {
     expectOutput(
         "an any variable may change type",
         "var any: v = 5; v = \"five\"; conout(v is(type: string));",
-        "true\n"
+        "true"
     );
 
     expectOutput(
@@ -981,20 +1027,20 @@ void testAnyReassignment() {
         " conout(v is(type: float));"
         " v = true;"
         " conout(v is(type: bool));",
-        "true\ntrue\ntrue\n"
+        "truetruetrue"
     );
 
     expectOutput(
         "a reassigned any keeps the new value's arithmetic type",
         "var any: v = 5; v = 7 / 2; conout(v);",
-        "3.5\n"
+        "3.5"
     );
 
     expectOutput(
         "&& guards a division using a type check",
         "var any: divisor = 2; divisor = 0;"
         " if (divisor is(type: int) && divisor != 0) { conout(1 / divisor); } else { conout(\"skipped\"); }",
-        "skipped\n"
+        "skipped"
     );
 }
 
@@ -1016,6 +1062,7 @@ int main() {
     testScopeReleasedAfterError();
     testAssignReachesEnclosingScope();
     testIntegerArithmetic();
+    testComments();
 
     std::cout << "\n"
               << (checks - failures) << "/" << checks << " checks passed\n";

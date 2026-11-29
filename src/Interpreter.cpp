@@ -621,8 +621,6 @@ Value Interpreter::evaluateCall(const CallExpr* expr) {
                 break;
         }
 
-        std::cout << '\n';
-
         return Value();
     }
 
