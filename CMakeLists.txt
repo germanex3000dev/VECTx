@@ -1,8 +1,8 @@
 cmake_minimum_required(VERSION 3.16)
 
 project(VECTx
-    VERSION 0.6.2
-    DESCRIPTION "A small dynamically typed scripting language"
+    VERSION 0.7.0
+    DESCRIPTION "A small compiled, statically typed language"
     LANGUAGES CXX
 )
 
@@ -20,6 +20,7 @@ add_library(vectx_core
     src/Interpreter.cpp
     src/Environment.cpp
     src/Value.cpp
+    src/Compiler.cpp
 )
 
 target_include_directories(vectx_core PUBLIC src)
@@ -53,3 +54,19 @@ else()
 endif()
 
 add_test(NAME language COMMAND vectx_tests)
+
+# The compiler tests shell out to the system C++ compiler to turn generated
+# source into a real executable, so hand them the compiler CMake selected.
+add_executable(vectx_compiler_tests tests/test_compiler.cpp)
+target_link_libraries(vectx_compiler_tests PRIVATE vectx_core)
+target_compile_definitions(vectx_compiler_tests PRIVATE
+    VECTX_TEST_CXX="${CMAKE_CXX_COMPILER}"
+)
+
+if(MSVC)
+    target_compile_options(vectx_compiler_tests PRIVATE /W4)
+else()
+    target_compile_options(vectx_compiler_tests PRIVATE -Wall -Wextra)
+endif()
+
+add_test(NAME compiler COMMAND vectx_compiler_tests)

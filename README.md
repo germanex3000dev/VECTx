@@ -1,12 +1,25 @@
 # VECTx
 
-A small statically typed scripting language with dynamic support, written in C++17.
+A small compiled, statically typed language with dynamic support, written in C++17.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
+## AI disclaimer
+
+This compiled versoin od VECTx were created with substantial AI assistance. The code
+was reviewed and tested, but that is not a guarantee of correctness. Generated
+programs are machine-produced output: read them before relying on them. See
+[DISCLAIMER.md](DISCLAIMER.md) for the full notice.
+
+I went over most of the code quickly, but I didn't do a detailed review. I checked if it works, 
+it does, so I don't care.
+
 ## BIG IMPORTANT UPDATE
 
-VECTx has external file support now!!! You can create a `.vex` file and run it!
+VECTx is now a **compiled** language. `vectx` translates a `.vex` file to C++
+and invokes the system C++ compiler to produce a native executable; the result
+does not need VECTx at run time. External `.vex` files are still the input
+format.
 > This part was heavily vibecoded. I'm kind of completely done with this project, I'm going to take a break from it for a while
 > Well, this brake was really long...... Anyways, I'm just going to make simple changes here and there, so don't expect big stuff
 
@@ -21,7 +34,8 @@ VECTx finally entered a pre-alpha stage. Yay! You can build tiny and basic scrip
 
 VECTx is a work in progress. It has variables, arithmetic, comparison, logical
 operators, reassignment, functions, `if` statements, and `conout()` and
-`conin()` builtins — enough to write small branching programs. See
+`conin()` builtins — enough to write small branching programs. Programs are
+compiled ahead of time into native executables. See
 [Not implemented yet](#not-implemented-yet) for what is missing.
 
 While development, I also used AI for explaining certain code I didn't understood or explaining 
@@ -96,34 +110,56 @@ CMake defaults to the Makefiles generator and expects `make` on PATH.
 
 ## Running
 
-Run a VECTx script by passing a `.vex` file as an argument:
+`vectx` is a compiler. Give it a `.vex` file and it produces a native
+executable:
 
 ```sh
-./build/bin/vectx script.vex
+./build/bin/vectx script.vex -o script
+./script
 ```
+
+Without `-o`, the executable is named after the script: `calc.vex` produces
+`./calc` in the current directory. The compiled program is standalone — it
+does not need `vectx`, the interpreter, or any VECTx files at run time.
 
 Or with Nix:
 
 ```sh
-nix run . -- script.vex
+nix run . -- script.vex -o script
+./script
 ```
 
-Running without arguments prints a help message:
+To inspect what the compiler generates, ask it to emit C++ instead of a
+binary:
+
+```sh
+./build/bin/vectx script.vex --emit-cpp -o script
+# writes script.cpp
+```
+
+The old AST-walking interpreter is still available for comparison and
+debugging, but it is no longer the default way to run a program:
+
+```sh
+./build/bin/vectx --interpret script.vex
+```
+
+Running without arguments prints a help message (which also carries a short
+AI disclaimer):
 
 ```sh
 ./build/bin/vectx
-# VECTx - A small statically typed scripting language
-# 
-# Usage: ./build/bin/vectx [script.vex]
-# 
-# If no script file is provided, this help message is shown.
-# Script files are VECTx source code with .vex extension (by convention).
+# VECTx - a small compiled, statically typed language
+#
+# Usage: ./build/bin/vectx [options] <script.vex>
+# ...
 ```
 
-Scripts can read from standard input using `conin()`, so you can pipe data in:
+Compiled scripts can read from standard input using `conin()`, so you can pipe
+data into the **produced binary**:
 
 ```sh
-printf '21\nhello\n' | ./build/bin/vectx script.vex
+printf '21\nhello\n' | ./script
 ```
 
 Example script (`hello.vex`):
@@ -136,13 +172,29 @@ conout(name);
 conout("\n");
 ```
 
-Run it:
+Compile and run it:
 
 ```sh
-printf 'World\n' | ./build/bin/vectx hello.vex
+./build/bin/vectx hello.vex -o hello
+printf 'World\n' | ./hello
 # What is your name?
 # Hello, World
 ```
+
+### How compilation works
+
+1. The lexer and parser build the same AST the interpreter uses.
+2. `Compiler` walks that AST and emits one self-contained C++17 translation
+   unit. It embeds a small runtime (tagged values, typed arithmetic, builtins)
+   and translates functions into ordinary C++ functions, blocks into C++
+   scopes, and `return` into a native `return`.
+3. The `vectx` driver invokes the system C++ compiler (`g++` by default, or
+   `$CXX`) with `-std=c++17 -O2` to produce the executable.
+
+Undefined names, unknown functions and wrong argument counts are caught at
+compile time. Type mismatches, overflow, bad conditions and invalid input are
+checked by the generated runtime, with the same error messages the interpreter
+produces.
 
 ## Tests
 
@@ -156,15 +208,20 @@ cmake --build build
 ctest --test-dir build --output-on-failure
 ```
 
-Or run the test binary directly for per-check output:
+Or run the test binaries directly for per-check output:
 
 ```sh
-./build/vectx_tests
+./build/vectx_tests           # interpreter-level semantics
+./build/vectx_compiler_tests  # compiles and runs real native binaries
 ```
 
-114 checks covering `conin()` in both its forms, functions and their scoping, if
-statements, type checks, logical operators, reassignment, conditions, scoping,
-syntax errors and arithmetic.
+The language suite has 114 checks covering `conin()` in both its forms,
+functions and their scoping, if statements, type checks, logical operators,
+reassignment, conditions, scoping, syntax errors and arithmetic. The compiler
+suite adds 35 end-to-end checks: it compiles programs with the system C++
+compiler, runs the resulting executables and compares their output, stdout,
+stderr and exit status. It also checks that undefined names, unknown functions,
+wrong argument counts and `return` outside a function are compile errors.
 
 ## Language
 
@@ -528,6 +585,12 @@ def func fact(int: n) -> int: out {
 conout(fact(5));   // 120
 ```
 
+In compiled mode, top-level variables become global variables in the generated
+program, so a function can read and write them — including variables declared
+later in the file. Variables that are local to a *block* of the caller are not
+visible inside a compiled function; the legacy `--interpret` mode keeps the
+original dynamically scoped behaviour and does see them.
+
 ### Reassignment in blocks
 
 Assignment resolves the name the same way a read does, so a block that did not
@@ -713,6 +776,7 @@ break the build by dropping it.
 
 ```
 CMakeLists.txt
+DISCLAIMER.md   AI disclaimer
 flake.nix       Nix dev shell and package
 flake.lock      pinned nixpkgs revision
 LICENSE
@@ -723,10 +787,13 @@ src/
   Parser.{hpp,cpp}  tokens -> AST
   Value.{hpp,cpp}   runtime value (a std::variant)
   Environment.{hpp,cpp}  variable storage, as a stack of scopes
-  Interpreter.{hpp,cpp}  AST -> execution
-  main.cpp          entry point (loads and runs script file)
+  Interpreter.{hpp,cpp}  AST -> execution (legacy --interpret mode)
+  Compiler.{hpp,cpp}     AST -> self-contained C++ translation unit
+  CompilerRuntime.hpp    runtime text embedded in generated programs
+  main.cpp          entry point (compiler driver, plus --interpret)
 tests/
-  test_language.cpp builtin, function, scoping, logical and assignment tests
+  test_language.cpp     interpreter-level semantics tests
+  test_compiler.cpp     compiles programs and checks the native binaries
 ```
 
 ## License

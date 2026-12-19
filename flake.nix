@@ -30,16 +30,16 @@
         };
       });
 
-      # Builds the demo binary from the checkout. The demo reads two lines of
-      # input, so run it with something piped in:
-      #   printf '21\nhello\n' | nix run .
+      # Builds the vectx compiler from the checkout. It compiles a .vex file
+      # into a native executable, which you then run yourself:
+      #   nix run . -- script.vex -o script && ./script
       packages = eachSystem (system:
         let
           pkgs = pkgsFor.${system};
         in {
           default = pkgs.stdenv.mkDerivation {
             pname = "vectx";
-            version = "0.6.2";
+            version = "0.7.0";
 
             src = ./.;
 
@@ -63,13 +63,14 @@
               # ./bin/vectx here and the docs are one level up.
               install -Dm755 bin/vectx $out/bin/vectx
               install -Dm644 ../README.md $out/share/doc/vectx/README.md
+              install -Dm644 ../DISCLAIMER.md $out/share/doc/vectx/DISCLAIMER.md
               install -Dm644 ../LICENSE $out/share/doc/vectx/LICENSE
 
               runHook postInstall
             '';
 
             meta = with pkgs.lib; {
-              description = "A small dynamically typed scripting language";
+              description = "A small compiled, statically typed language";
               license = licenses.mit;
               platforms = platforms.unix;
             };
@@ -81,7 +82,7 @@
         default = {
           type = "app";
           program = "${self.packages.${system}.default}/bin/vectx";
-          meta.description = "A small dynamically typed scripting language";
+          meta.description = "A small compiled, statically typed language";
         };
       });
     };
