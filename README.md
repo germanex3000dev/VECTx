@@ -6,10 +6,13 @@ A small compiled, statically typed language with dynamic support, written in C++
 
 ## AI disclaimer
 
-VECTx and its compiler were created with substantial AI assistance. The code
+This compiled versoin od VECTx were created with substantial AI assistance. The code
 was reviewed and tested, but that is not a guarantee of correctness. Generated
 programs are machine-produced output: read them before relying on them. See
 [DISCLAIMER.md](DISCLAIMER.md) for the full notice.
+
+I went over most of the code quickly, but I didn't do a detailed review. I checked if it works, 
+it does, so I don't care.
 
 ## BIG IMPORTANT UPDATE
 
